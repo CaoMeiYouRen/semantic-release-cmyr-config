@@ -1,5 +1,12 @@
 # semantic-release-cmyr-config
 
+## [1.1.2](https://github.com/CaoMeiYouRen/semantic-release-cmyr-config/compare/v1.1.1...v1.1.2) (2026-12-20)
+
+
+### 🐛 Bug 修复
+
+* **deps:** 升级 conventional-changelog-cmyr-config 至 3.1.3 ([1a30da6](https://github.com/CaoMeiYouRen/semantic-release-cmyr-config/commit/1a30da6))
+
 ## [1.1.1](https://github.com/CaoMeiYouRen/semantic-release-cmyr-config/compare/v1.1.0...v1.1.1) (2026-11-30)
 
 
