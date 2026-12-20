@@ -37,3 +37,5 @@ overrides:
   brace-expansion@5: ^5.0.12
   "@vitest/mocker": ^5.0.3
   minimatch@11: ^11.0.10
+minimumReleaseAgeExclude:
+  - conventional-changelog-cmyr-config@3.1.3

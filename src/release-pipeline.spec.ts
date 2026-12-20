@@ -66,6 +66,39 @@ describe('release 流程集成', () => {
         await expect(analyzeCommits(entries()[0].options, baseContext(breaking))).resolves.toBe('major')
     })
 
+    it.each([
+        'feat!: 新增破坏性能力',
+        'refactor(scope)!: 重构核心逻辑',
+        'fix(scope)!: 修复破坏性问题',
+    ])('! 破坏性标记触发 major：%s', async (message) => {
+        const commits = [{ hash: 'aaa1111', message }]
+        await expect(analyzeCommits(entries()[0].options, baseContext(commits))).resolves.toBe('major')
+    })
+
+    it('generated notes 包含 ! 提交与 BREAKING CHANGES 分组', async () => {
+        const commits = [
+            { hash: 'aaa1111', message: 'feat!: 新增破坏性能力' },
+            { hash: 'bbb2222', message: 'refactor(scope)!: 重构核心逻辑' },
+            { hash: 'ccc3333', message: 'fix(scope)!: 修复破坏性问题\n\nBREAKING CHANGE: 移除旧接口' },
+            { hash: 'ddd4444', message: 'refactor(deps): 普通重构' },
+        ]
+        const notes = await generateNotes(entries()[1].options, baseContext(commits))
+
+        expect(notes).toContain('### ✨ 新功能')
+        expect(notes).toContain('### 📦 代码重构')
+        expect(notes).toContain('### 🐛 Bug 修复')
+        expect(notes).toContain('新增破坏性能力')
+        expect(notes).toContain('**scope:** 重构核心逻辑')
+        expect(notes).toContain('**scope:** 修复破坏性问题')
+
+        const breakingSection = notes.split('### 💥 BREAKING CHANGES')[1]
+        expect(breakingSection).toBeDefined()
+        expect(breakingSection).toContain('新增破坏性能力')
+        expect(breakingSection).toContain('**scope:** 重构核心逻辑')
+        expect(breakingSection).toContain('**scope:** 移除旧接口')
+        expect(breakingSection).not.toContain('普通重构')
+    })
+
     it('生成的 release notes 使用中文分类与 commit 链接', async () => {
         const commits = [
             { hash: 'aaa1111', message: 'feat(deps): 升级依赖' },
@@ -93,6 +126,28 @@ describe('release 流程集成', () => {
             const content = fs.readFileSync(path.join(dir, 'CHANGELOG.md'), 'utf8')
             expect(content.startsWith(`# ${packageName}\n\n# [1.1.0]`)).toBe(true)
             expect(content).toContain('### ✨ 新功能')
+            expect(content).toContain('旧内容')
+        } finally {
+            fs.rmSync(dir, { recursive: true, force: true })
+        }
+    })
+
+    it('changelog 插件可写入含 BREAKING CHANGES 的 notes', async () => {
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sr-cmyr-changelog-breaking-'))
+        try {
+            fs.writeFileSync(path.join(dir, 'CHANGELOG.md'), `# ${packageName}\n\n## 1.0.2\n\n旧内容\n`)
+            const context = baseContext([
+                { hash: 'aaa1111', message: 'feat!: 新功能' },
+                { hash: 'bbb2222', message: 'refactor(scope)!: 重构核心逻辑' },
+            ])
+            const options = entries()[2].options
+            context.nextRelease.notes = await generateNotes(entries()[1].options, context)
+            await changelogPrepare(options, { ...context, cwd: dir })
+
+            const content = fs.readFileSync(path.join(dir, 'CHANGELOG.md'), 'utf8')
+            expect(content).toContain('### 💥 BREAKING CHANGES')
+            expect(content).toContain('新功能')
+            expect(content).toContain('**scope:** 重构核心逻辑')
             expect(content).toContain('旧内容')
         } finally {
             fs.rmSync(dir, { recursive: true, force: true })
